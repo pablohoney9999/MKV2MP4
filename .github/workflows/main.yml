@@ -1,0 +1,30 @@
+name: Build app
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m PyInstaller --noconfirm --windowed --name "MKV to MP4" --collect-all imageio_ffmpeg mkv2mp4.py
+      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss'
+      - uses: actions/upload-artifact@v4
+        with: { name: MKV-to-MP4-Windows-Setup, path: Output/MKV-to-MP4-Setup.exe }
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m PyInstaller --noconfirm --windowed --name "MKV to MP4" --collect-all imageio_ffmpeg mkv2mp4.py
+      - run: cd dist && ditto -c -k --keepParent "MKV to MP4.app" MKV-to-MP4-mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: MKV-to-MP4-Mac, path: dist/MKV-to-MP4-mac.zip }
